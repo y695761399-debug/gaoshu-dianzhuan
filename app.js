@@ -1162,74 +1162,72 @@ function catClass(cat) {
   return 'other';
 }
 
+/* 路由单一清单：parseRoute / 页面渲染分发 / 模块按需加载 / 导航高亮 均以此为准 */
+const ROUTE_MANIFEST = {
+  home: { path: ['home'], nav: 'home', render: 'renderHomeView', title: '首页 · 高数复习（电专专用）' },
+  questions: { path: ['questions'], nav: 'questions', render: 'renderQuestionsView', title: '高数复习（电专专用）', needsQuestionHtml: true },
+  question: { nav: 'questions', render: 'renderQuestionDetail', arg: 'id', title: '题目详情 · 高数复习（电专专用）', needsQuestionHtml: true },
+  notes: { path: ['notes'], nav: 'notes', render: 'renderNotesView', title: '知识点笔记 · 高数复习（电专专用）', needsNotesSummary: true },
+  note: { nav: 'notes', render: 'renderNoteDetail', arg: 'id', title: '知识点笔记 · 高数复习（电专专用）', needsNotesSummary: true },
+  rules: { path: ['rules'], nav: 'rules', render: 'renderRulesView', title: '同类题型规律 · 高数复习（电专专用）' },
+  rule: { nav: 'rules', render: 'renderRuleDetail', arg: 'id', title: '同类题型规律 · 高数复习（电专专用）' },
+  graph: { path: ['graph'], nav: 'graph', render: 'renderGraphView', module: 'graph', title: '知识图谱 · 高数复习（电专专用）' },
+  exam: { path: ['exam'], nav: 'exam', render: 'renderExamView', module: 'exam', title: '模拟考试 · 高数复习（电专专用）', needsQuestionHtml: true },
+  examResult: { nav: 'exam', render: 'renderExamResult', arg: 'id', module: 'exam', title: '模拟考试结果 · 高数复习（电专专用）', needsQuestionHtml: true },
+  emath: { path: ['emath'], nav: 'emath', render: 'renderEmathView', title: '电工里的数学 · 高数复习（电专专用）', missingHtml: '电工里的数学模块尚未加载' },
+  emathDetail: { nav: 'emath', render: 'renderEmathDetail', arg: 'id', title: '电工里的数学 · 高数复习（电专专用）', missingHtml: '电工里的数学模块尚未加载' },
+  review: { path: ['review'], nav: 'review', render: 'renderReviewView', module: 'review', title: '今日复习 · 高数复习（电专专用）', needsQuestionHtml: true },
+  wrong: { path: ['wrong'], nav: 'wrong', render: 'renderWrongView', module: 'review', title: '错题集 · 高数复习（电专专用）', needsQuestionHtml: true },
+  wrongPractice: { path: ['wrong/practice'], nav: 'wrong', render: 'renderWrongPractice', module: 'practice', title: '错题重练 · 高数复习（电专专用）', needsQuestionHtml: true },
+  collect: { path: ['collect'], nav: 'collect', render: 'renderCollectView', title: '收题箱 · 高数复习（电专专用）', needsQuestionHtml: true },
+  submit: { path: ['submit'], nav: 'submit', render: 'renderSubmitView', module: 'submit', title: '新题投喂 · 高数复习（电专专用）', missingHtml: '投稿模块尚未加载' },
+  uploads: { path: ['uploads'], nav: 'uploads', render: 'renderUploadsView', title: '上传错题 · 高数复习（电专专用）', needsQuestionHtml: true },
+  upload: { nav: 'uploads', render: 'renderUploadDetailView', arg: 'id', title: '上传题详情 · 高数复习（电专专用）', needsQuestionHtml: true },
+  uploadNew: { path: ['upload'], nav: 'uploads', render: 'renderUploadFormView', arg: 'default', title: '上传不会的题 · 高数复习（电专专用）', needsQuestionHtml: true },
+  uploadEdit: { nav: 'uploads', render: 'renderUploadFormView', arg: 'id', title: '编辑上传题 · 高数复习（电专专用）', needsQuestionHtml: true },
+  favs: { path: ['favs'], nav: 'favs', render: 'renderWrongView', module: 'review', title: '错题与收藏 · 高数复习（电专专用）', needsQuestionHtml: true },
+  quiz: { path: ['quiz'], nav: 'quiz', render: 'renderQuizView', module: 'practice', title: '随机练习 · 高数复习（电专专用）', needsQuestionHtml: true },
+  notebook: { path: ['notebook'], nav: 'wrong', render: 'renderWrongView', module: 'review', title: '错题与收藏 · 高数复习（电专专用）', needsQuestionHtml: true },
+  paper: { path: ['paper'], nav: 'paper', render: 'renderPaperNotesView', title: '我的纸质笔记 · 高数复习（电专专用）', missingHtml: '纸质笔记模块尚未加载' },
+  game: { path: ['game'], nav: 'game', render: 'renderGameView', title: '奥特曼能量站 · 高数复习（电专专用）', missingHtml: '学习乐园模块尚未加载' },
+  about: { path: ['about'], nav: 'about', render: 'renderAbout', module: 'data', title: '题库使用说明 · 高数复习（电专专用）' },
+  materials: { path: ['materials'], nav: 'materials', render: 'renderMaterialsView', title: '原始资料 · 高数复习（电专专用）' },
+  data: { path: ['data'], nav: 'data', render: 'renderDataView', module: 'data', title: '数据管理 · 高数复习（电专专用）' },
+  ai: { path: ['ai'], nav: 'ai', render: 'renderAiSettings', title: 'AI 识题设置 · 高数复习（电专专用）' }
+};
+const ROUTE_BY_PATH = {};
+Object.keys(ROUTE_MANIFEST).forEach(function (name) {
+  (ROUTE_MANIFEST[name].path || []).forEach(function (p) { ROUTE_BY_PATH[p] = name; });
+});
+
+function decodeRouteId(s) {
+  try { return decodeURIComponent(s); } catch (e) { return s; }
+}
+
 function parseRoute() {
   const rawFull = location.hash.replace(/^#\/?/, '');
   const qi = rawFull.indexOf('?');
   const raw = qi >= 0 ? rawFull.slice(0, qi) : rawFull;
-  if (!raw || raw === 'home' || raw === 'home/') return { name: 'home' };
-  if (raw === 'questions' || raw === 'questions/') return { name: 'questions' };
-  if (raw === 'notes' || raw === 'notes/') return { name: 'notes' };
-  if (raw === 'rules' || raw === 'rules/') return { name: 'rules' };
-  if (raw === 'graph' || raw === 'graph/') return { name: 'graph' };
-  if (raw === 'exam' || raw === 'exam/' || raw.indexOf('exam/session') === 0) return { name: 'exam' };
-  if (raw.indexOf('exam/result/') === 0) {
-    let id = raw.slice('exam/result/'.length);
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return { name: 'examResult', id: id };
+  const clean = raw.replace(/\/+$/, '');
+  if (!clean) return { name: 'home' };
+  if (ROUTE_BY_PATH[clean]) return { name: ROUTE_BY_PATH[clean] };
+  if (clean === 'exam/session' || clean.indexOf('exam/session/') === 0) return { name: 'exam' };
+  if (clean.indexOf('exam/result/') === 0) return { name: 'examResult', id: decodeRouteId(clean.slice('exam/result/'.length)) };
+  if (clean.indexOf('emath/') === 0) return { name: 'emathDetail', id: decodeRouteId(clean.slice('emath/'.length)) };
+  if (clean.indexOf('upload/') === 0) {
+    const rest = clean.slice('upload/'.length);
+    if (/\/edit$/.test(rest)) return { name: 'uploadEdit', id: decodeRouteId(rest.slice(0, -5)) };
+    return { name: 'upload', id: decodeRouteId(rest) };
   }
-  if (raw === 'emath' || raw === 'emath/') return { name: 'emath' };
-  if (raw.indexOf('emath/') === 0) {
-    let eid = raw.slice('emath/'.length);
-    try { eid = decodeURIComponent(eid); } catch (e) {}
-    return { name: 'emathDetail', id: eid };
-  }
-  if (raw === 'review' || raw === 'review/') return { name: 'review' };
-  if (raw === 'wrong' || raw === 'wrong/') return { name: 'wrong' };
-  if (raw === 'wrong/practice' || raw === 'wrong/practice/') return { name: 'wrongPractice' };
-  if (raw === 'collect' || raw === 'collect/') return { name: 'collect' };
-  if (raw === 'uploads' || raw === 'uploads/') return { name: 'uploads' };
-  if (raw === 'upload' || raw === 'upload/') return { name: 'uploadNew' };
-  if (raw.indexOf('upload/') === 0) {
-    let rest = raw.slice('upload/'.length);
-    if (/\/edit$/.test(rest)) {
-      let eid = rest.slice(0, -5);
-      try { eid = decodeURIComponent(eid); } catch (e) {}
-      return { name: 'uploadEdit', id: eid };
-    }
-    let id = rest;
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return { name: 'upload', id: id };
-  }
-  if (raw === 'quiz' || raw === 'quiz/') return { name: 'quiz' };
-  if (raw === 'favs' || raw === 'favs/') return { name: 'favs' };
-  if (raw === 'about' || raw === 'about/') return { name: 'about' };
-  if (raw === 'materials' || raw === 'materials/') return { name: 'materials' };
-  if (raw === 'notebook' || raw === 'notebook/') return { name: 'notebook' };
-  if (raw === 'paper' || raw === 'paper/') return { name: 'paper' };
-  if (raw === 'game' || raw === 'game/') return { name: 'game' };
-  if (raw === 'data' || raw === 'data/') return { name: 'data' };
-  if (raw === 'submit' || raw === 'submit/') return { name: 'submit' };
-  if (raw === 'ai' || raw === 'ai/') return { name: 'ai' };
-  if (raw.indexOf('q/') === 0) {
-    let id = raw.slice(2);
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return { name: 'question', id: id };
-  }
-  if (raw.indexOf('note/') === 0) {
-    let id = raw.slice(5);
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return { name: 'note', id: id };
-  }
-  if (raw.indexOf('rule/') === 0) {
-    let id = raw.slice(5);
-    try { id = decodeURIComponent(id); } catch (e) {}
-    return { name: 'rule', id: id };
-  }
+  if (clean.indexOf('q/') === 0) return { name: 'question', id: decodeRouteId(clean.slice(2)) };
+  if (clean.indexOf('note/') === 0) return { name: 'note', id: decodeRouteId(clean.slice(5)) };
+  if (clean.indexOf('rule/') === 0) return { name: 'rule', id: decodeRouteId(clean.slice(5)) };
   return { name: 'questions' };
 }
 
 function setActiveNav(name) {
-  const active = name === 'question' ? 'questions' : (name === 'note' ? 'notes' : (name === 'rule' ? 'rules' : (name === 'examResult' ? 'exam' : (name === 'wrongPractice' ? 'wrong' : (name === 'emathDetail' ? 'emath' : ((name === 'upload' || name === 'uploadNew' || name === 'uploadEdit' || name === 'collect') ? 'uploads' : name))))));
+  const def = ROUTE_MANIFEST[name];
+  const active = (def && def.nav) ? def.nav : name;
   document.querySelectorAll('#main-nav a').forEach(function (a) {
     if (a.getAttribute('data-nav') === active) a.classList.add('active');
     else a.classList.remove('active');
@@ -1370,10 +1368,12 @@ function initStorageToast() {
 function routeNeedsQuestionHtml(route) {
   const qs = (window.GAOSHU_DATA && window.GAOSHU_DATA.questions) || [];
   if (qs.length && qs.every(function (q) { return !!q.question_html; })) return false;
-  return ['questions', 'question', 'review', 'wrong', 'wrongPractice', 'exam', 'examResult', 'quiz', 'favs', 'uploads', 'upload', 'uploadNew', 'uploadEdit', 'collect', 'notebook'].indexOf(route.name) >= 0;
+  const def = ROUTE_MANIFEST[route.name];
+  return !!(def && def.needsQuestionHtml);
 }
 function routeNeedsNotesSummary(route) {
-  return route.name === 'notes' || route.name === 'note';
+  const def = ROUTE_MANIFEST[route.name];
+  return !!(def && def.needsNotesSummary);
 }
 
 let questionHtmlPromise = null;
@@ -1416,19 +1416,21 @@ function ensureNotesSummaryLoaded() {
   return notesSummaryPromise;
 }
 
-const appModuleFiles = { graph: 'app-graph.js', data: 'app-data.js', practice: 'app-practice.js', submit: 'app-submit.js', exam: 'app-exam.js', review: 'app-review.js' };
+const APP_MODULES = {
+  graph: { file: 'app-graph.js', ready: function () { return typeof renderGraphView === 'function'; } },
+  data: { file: 'app-data.js', ready: function () { return typeof renderDataView === 'function'; } },
+  practice: { file: 'app-practice.js', ready: function () { return typeof renderQuizView === 'function'; } },
+  submit: { file: 'app-submit.js', ready: function () { return typeof renderSubmitView === 'function'; } },
+  exam: { file: 'app-exam.js', ready: function () { return typeof renderExamView === 'function'; } },
+  review: { file: 'app-review.js', ready: function () { return typeof renderReviewView === 'function'; } }
+};
 const appModulePromises = {};
 function loadAppModule(name) {
-  if (name === 'graph' && typeof renderGraphView === 'function') return Promise.resolve(true);
-  if (name === 'data' && typeof renderDataView === 'function') return Promise.resolve(true);
-  if (name === 'practice' && typeof renderQuizView === 'function') return Promise.resolve(true);
-  if (name === 'submit' && typeof renderSubmitView === 'function') return Promise.resolve(true);
-  if (name === 'exam' && typeof renderExamView === 'function') return Promise.resolve(true);
-  if (name === 'review' && typeof renderReviewView === 'function') return Promise.resolve(true);
+  const mod = APP_MODULES[name];
+  if (!mod) return Promise.resolve(false);
+  if (mod.ready()) return Promise.resolve(true);
   if (appModulePromises[name]) return appModulePromises[name];
-  const file = appModuleFiles[name];
-  if (!file) return Promise.resolve(false);
-  appModulePromises[name] = loadScript(file + '?v=' + assetVersion()).then(function (ok) {
+  appModulePromises[name] = loadScript(mod.file + '?v=' + assetVersion()).then(function (ok) {
     if (!ok) appModulePromises[name] = null;
     return ok;
   });
@@ -1436,12 +1438,8 @@ function loadAppModule(name) {
 }
 function missingRouteDependencies(route) {
   const missing = [];
-  if (route.name === 'graph' && typeof renderGraphView !== 'function') missing.push('graph');
-  if ((route.name === 'about' || route.name === 'data') && typeof renderDataView !== 'function') missing.push('data');
-  if ((route.name === 'quiz' || route.name === 'wrongPractice') && typeof renderQuizView !== 'function') missing.push('practice');
-  if (route.name === 'submit' && typeof renderSubmitView !== 'function') missing.push('submit');
-  if ((route.name === 'exam' || route.name === 'examResult') && typeof renderExamView !== 'function') missing.push('exam');
-  if ((route.name === 'review' || route.name === 'wrong' || route.name === 'favs' || route.name === 'notebook') && typeof renderReviewView !== 'function') missing.push('review');
+  const def = ROUTE_MANIFEST[route.name];
+  if (def && def.module && !APP_MODULES[def.module].ready()) missing.push(def.module);
   if (routeNeedsQuestionHtml(route) && !window.GAOSHU_QUESTION_HTML) missing.push('questions.html');
   if (routeNeedsNotesSummary(route) && !window.GAOSHU_NOTES_SUMMARY) missing.push('notes.summary');
   return missing;

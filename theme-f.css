@@ -2883,6 +2883,14 @@ body.study-font-sm .q-card, body.study-font-sm .note-card, body.study-font-sm .n
 @media (max-width: 760px) {
   .study-mobile-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: rgba(251, 248, 240, .97); border-top: 1px solid #d8cfba; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); justify-content: space-around; gap: 2px; }
   .study-mobile-bar button { flex: 1; min-height: 36px; border: 1px solid #e4dccb; border-radius: 999px; background: #ffffff; color: #2b6667; font-size: 12px; padding: 2px 2px; }
+  .study-mobile-bar > button { flex: 1 1 0; }
+  .study-mobile-bar .study-mobile-more { display: none; }
+  .study-mobile-bar .study-mobile-more:not([hidden]) { display: flex; flex-direction: column; gap: 8px; position: fixed; right: 8px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 950; width: 176px; padding: 12px; background: #fffdf7; border: 1px solid #d8cfba; border-radius: 14px; box-shadow: 0 12px 30px rgba(45, 35, 20, .2); }
+  .study-mobile-more-title { font-size: 11px; color: #6b5d45; letter-spacing: .06em; }
+  .study-mobile-more-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .study-mobile-more-row button,
+  .study-mobile-bar .study-mobile-more-top { flex: none; min-height: 38px; border: 1px solid #cfc4ae; border-radius: 10px; background: #ffffff; color: #2b6667; font-size: 13px; padding: 6px 10px; }
+  .study-mobile-bar .study-mobile-more-top { width: 100%; text-align: center; }
   body { padding-bottom: 54px; }
   .study-v2-modal { align-items: flex-end; padding: 0; }
   .study-v2-dialog { width: 100%; max-height: 86vh; border-radius: 16px 16px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }

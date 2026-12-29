@@ -672,27 +672,6 @@ function renderHomeView() {
   const dailyHref = dailyQ ? '#/q/' + encodeURIComponent(dailyQ.id) + '?daily=1' : '#/questions?level=7-10';
   const dailyTitle = dailyQ ? escapeHtml(dailyQ.title) : '今日难题';
   const dailyLv = (dailyQ && dailyQ.difficulty_level) ? dailyQ.difficulty_level : 7;
-  const myBoxLinks = [
-    ['错题集', wrongCount, '#/wrong'],
-    ['我的收藏', favSet.length, '#/favs'],
-    ['上传错题', uploadCount, '#/uploads'],
-    ['新题投喂', '', '#/submit'],
-    ['收题箱', (typeof collectPendingCount === 'function') ? collectPendingCount() : 0, '#/collect']
-  ];
-  const otherLinks = [
-    ['知识图谱', '#/graph'],
-    ['模拟考试', '#/exam'],
-    ['随机练习', '#/quiz'],
-    ['AI 识题设置', '#/ai'],
-    ['数据管理', '#/data']
-  ];
-  function linksHtml(list) {
-    return list.map(function (it) {
-      const count = it.length > 2 ? it[1] : '';
-      const href = it.length > 2 ? it[2] : it[1];
-      return '<a class="home-moved-link" href="' + href + '"><span>' + it[0] + '</span>' + (count !== '' ? '<span class="home-mcnt">' + count + '</span>' : '') + '</a>';
-    }).join('');
-  }
   app.innerHTML = '<div class="home-wrap">' +
     '<section class="home-hero">' +
       '<div class="home-hero-title">' +
@@ -723,16 +702,6 @@ function renderHomeView() {
     continueCardHtml() +
     '<div class="home-grid-head"><div><span class="home-grid-title">学习入口</span><span class="home-grid-sub">从最需要的开始</span></div><span class="home-grid-count">共 7 个入口</span></div>' +
     '<div class="home-grid">' + homeEntryCardsHtml(mastered, total, pct, due, notesTotal, chapterCount, wrongCount, uploadCount, userNotes) + '</div>' +
-    '<div class="home-moved-row">' +
-      '<section class="home-moved-card home-mybox" aria-label="我的题匣">' +
-        '<div class="home-moved-head"><span class="home-moved-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.2L6 20V5a1 1 0 0 1 1-1z"/><path d="M9.5 8.5l5 5M14.5 8.5l-5 5"/></svg></span><div><div class="home-moved-title">我的题匣</div><div class="home-moved-sub">错题、收藏和上传的题都在这里</div></div><span class="home-moved-tag">移自目录</span></div>' +
-        '<div class="home-moved-links">' + linksHtml(myBoxLinks) + '</div>' +
-      '</section>' +
-      '<section class="home-moved-card home-otherbox" aria-label="其他">' +
-        '<div class="home-moved-head"><span class="home-moved-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></span><div><div class="home-moved-title">其他</div><div class="home-moved-sub">图谱、考试、练习与设置</div></div><span class="home-moved-tag">移自目录</span></div>' +
-        '<div class="home-moved-links">' + linksHtml(otherLinks) + '</div>' +
-      '</section>' +
-    '</div>' +
     '<div class="home-battle-wrap">' + progressBattleHtml(mastered, total) + '</div>' +
   '</div>';
 

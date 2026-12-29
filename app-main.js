@@ -48,7 +48,11 @@ function render() {
     noteGraphCleanup();
     noteGraphCleanup = null;
   }
-  const r = parseRoute();
+  let r = parseRoute();
+  if (r.name === 'notebook') {
+    try { history.replaceState(null, '', '#/wrong'); } catch (e) {}
+    r = parseRoute();
+  }
   uploadFormActive = (r.name === 'uploadNew' || r.name === 'uploadEdit');
   if (isMobileNav()) {
     document.body.classList.remove('nav-open');
@@ -57,111 +61,16 @@ function render() {
   setActiveNav(r.name);
   renderSidebar(r);
   document.body.classList.toggle('home-page', r.name === 'home');
-  if (r.name === 'home') {
-    document.title = '首页 · 高数复习（电专专用）';
-    renderHomeView();
-  } else if (r.name === 'question') {
-    document.title = '题目详情 · 高数复习（电专专用）';
-    renderQuestionDetail(r.id);
-    setActiveNav(r.name);
-  } else if (r.name === 'note') {
-    renderNoteDetail(r.id);
-    setActiveNav(r.name);
-  } else if (r.name === 'notes') {
-    document.title = '知识点笔记 · 高数复习（电专专用）';
-    renderNotesView();
-  } else if (r.name === 'rules') {
-    document.title = '同类题型规律 · 高数复习（电专专用）';
-    renderRulesView();
-  } else if (r.name === 'rule') {
-    document.title = '同类题型规律 · 高数复习（电专专用）';
-    renderRuleDetail(r.id);
-    setActiveNav(r.name);
-  } else if (r.name === 'graph') {
-    document.title = '知识图谱 · 高数复习（电专专用）';
-    renderGraphView();
-  } else if (r.name === 'exam') {
-    document.title = '模拟考试 · 高数复习（电专专用）';
-    renderExamView();
-  } else if (r.name === 'examResult') {
-    document.title = '模拟考试结果 · 高数复习（电专专用）';
-    renderExamResult(r.id);
-    setActiveNav(r.name);
-  } else if (r.name === 'emath') {
-    document.title = '电工里的数学 · 高数复习（电专专用）';
-    if (typeof renderEmathView === 'function') renderEmathView();
-    else app.innerHTML = '<div class="empty-state"><strong>电工里的数学模块尚未加载</strong></div>';
-  } else if (r.name === 'emathDetail') {
-    document.title = '电工里的数学 · 高数复习（电专专用）';
-    if (typeof renderEmathDetail === 'function') renderEmathDetail(r.id);
-    else app.innerHTML = '<div class="empty-state"><strong>电工里的数学模块尚未加载</strong></div>';
-    setActiveNav(r.name);
-  } else if (r.name === 'review') {
-    document.title = '今日复习 · 高数复习（电专专用）';
-    renderReviewView();
-  } else if (r.name === 'wrong') {
-    document.title = '错题集 · 高数复习（电专专用）';
-    renderWrongView();
-  } else if (r.name === 'wrongPractice') {
-    document.title = '错题重练 · 高数复习（电专专用）';
-    renderWrongPractice();
-  } else if (r.name === 'collect') {
-    document.title = '收题箱 · 高数复习（电专专用）';
-    renderCollectView();
-  } else if (r.name === 'submit') {
-    document.title = '新题投喂 · 高数复习（电专专用）';
-    if (typeof renderSubmitView === 'function') renderSubmitView();
-    else app.innerHTML = '<div class="empty-state"><strong>投稿模块尚未加载</strong></div>';
-  } else if (r.name === 'uploads') {
-    document.title = '上传错题 · 高数复习（电专专用）';
-    renderUploadsView();
-  } else if (r.name === 'upload') {
-    document.title = '上传题详情 · 高数复习（电专专用）';
-    renderUploadDetailView(r.id);
-    setActiveNav(r.name);
-  } else if (r.name === 'uploadNew') {
-    document.title = '上传不会的题 · 高数复习（电专专用）';
-    renderUploadFormView('');
-  } else if (r.name === 'uploadEdit') {
-    document.title = '编辑上传题 · 高数复习（电专专用）';
-    renderUploadFormView(r.id);
-  } else if (r.name === 'favs') {
-    document.title = '错题与收藏 · 高数复习（电专专用）';
-    renderWrongView();
-  } else if (r.name === 'quiz') {
-    document.title = '随机练习 · 高数复习（电专专用）';
-    renderQuizView();
-  } else if (r.name === 'notebook') {
-    try { history.replaceState(null, '', '#/wrong'); } catch (e) {}
-    document.title = '错题与收藏 · 高数复习（电专专用）';
-    setActiveNav('wrong');
-    renderSidebar(parseRoute());
-    renderWrongView();
-  } else if (r.name === 'paper') {
-    document.title = '我的纸质笔记 · 高数复习（电专专用）';
-    if (typeof renderPaperNotesView === 'function') renderPaperNotesView();
-    else app.innerHTML = '<div class="empty-state"><strong>纸质笔记模块尚未加载</strong></div>';
-  } else if (r.name === 'game') {
-    document.title = '奥特曼能量站 · 高数复习（电专专用）';
-    if (typeof renderGameView === 'function') renderGameView();
-    else app.innerHTML = '<div class="empty-state"><strong>学习乐园模块尚未加载</strong></div>';
-  } else if (r.name === 'about') {
-    document.title = '题库使用说明 · 高数复习（电专专用）';
-    renderAbout();
-  } else if (r.name === 'materials') {
-    document.title = '原始资料 · 高数复习（电专专用）';
-    renderMaterialsView();
-  } else if (r.name === 'data') {
-    document.title = '数据管理 · 高数复习（电专专用）';
-    renderDataView();
-  } else if (r.name === 'ai') {
-    document.title = 'AI 识题设置 · 高数复习（电专专用）';
-    renderAiSettings();
-    setActiveNav(r.name);
-  } else {
-    document.title = '高数复习（电专专用）';
-    applyQuestionQueryFromHash();
-    renderQuestionsView();
+  const def = ROUTE_MANIFEST[r.name] || ROUTE_MANIFEST.questions;
+  document.title = def.title || '高数复习（电专专用）';
+  if (r.name === 'questions') applyQuestionQueryFromHash();
+  const renderFn = def.render ? window[def.render] : null;
+  if (typeof renderFn === 'function') {
+    if (def.arg === 'id') renderFn(r.id);
+    else if (def.arg === 'default') renderFn('');
+    else renderFn();
+  } else if (def.missingHtml) {
+    app.innerHTML = '<div class="empty-state"><strong>' + def.missingHtml + '</strong></div>';
   }
   refreshNoteDrawer(false);
   typesetMath(app);

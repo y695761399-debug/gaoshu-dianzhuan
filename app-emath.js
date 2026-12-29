@@ -1,7 +1,7 @@
 /* 电工里的数学 · 新板块视图（列表 / 知识点详情）
    数据来自 data_emath_1/2/3.js（window.GAOSHU_EMATH_CHAPTERS）
    内容来源：《电工数学讲义》上/下 + 同学的 7 份基础问题（匿名改写）
-   已学进度：localStorage 'gaoshu_emath_done_v1'（独立键，不动 storage.js 的备份统计链） */
+   已学进度：通过 GAOSHU_STORAGE 的 emath 区（键 gaoshu_emath_done_v1）读写，进入数据管理备份统计与导入导出链。 */
 (function () {
   'use strict';
 
@@ -32,13 +32,39 @@
   }
   function readDone() {
     try {
+      if (window.GAOSHU_STORAGE && typeof window.GAOSHU_STORAGE.get === 'function') {
+        var stored = window.GAOSHU_STORAGE.get('emath', []);
+        if (Array.isArray(stored)) return stored.filter(function (x) { return typeof x === 'string'; });
+      }
       var raw = localStorage.getItem(DONE_KEY);
       var arr = raw ? JSON.parse(raw) : [];
       return Array.isArray(arr) ? arr.filter(function (x) { return typeof x === 'string'; }) : [];
     } catch (e) { return []; }
   }
   function writeDone(arr) {
-    try { localStorage.setItem(DONE_KEY, JSON.stringify(arr)); } catch (e) {}
+    try {
+      if (window.GAOSHU_STORAGE && typeof window.GAOSHU_STORAGE.set === 'function') {
+        window.GAOSHU_STORAGE.set('emath', arr);
+        return;
+      }
+      localStorage.setItem(DONE_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+  function emathToast(msg) {
+    try {
+      if (typeof window.v2Toast === 'function') { window.v2Toast(msg); return; }
+      var t = document.getElementById('emath-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'emath-toast';
+        t.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(27,63,54,.94);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:2000;transition:opacity .2s;box-shadow:0 6px 18px rgba(0,0,0,.2);';
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(function () { t.style.opacity = '0'; }, 1700);
+    } catch (e) {}
   }
   function isDone(id) { return readDone().indexOf(id) >= 0; }
   function setDone(id, on) {
@@ -330,6 +356,7 @@
         if (on) linkQuestionsToReview(qids);
         btn.classList.toggle('on', on);
         btn.textContent = on ? '已学 ✓' : '标记已学';
+        emathToast(on ? '已标记已学，挂接的题会进入今日复习' : '已取消已学');
         if (typeof renderSidebar === 'function') renderSidebar(parseRoute());
       });
     }

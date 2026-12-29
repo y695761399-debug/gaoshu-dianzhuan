@@ -32,7 +32,7 @@ function exportSectionData(sectionId) {
   });
 }
 function backupDataKeys(sectionId) {
-  if (sectionId === 'all') return ['notes', 'progress', 'favorites', 'wrongSet', 'examHistory', 'activeExam', 'lastView', 'readPositions', 'practiceSession', 'uploads', 'notebook', 'paperNotes', 'game'];
+  if (sectionId === 'all') return ['notes', 'progress', 'favorites', 'wrongSet', 'examHistory', 'activeExam', 'lastView', 'readPositions', 'practiceSession', 'uploads', 'notebook', 'paperNotes', 'game', 'emath'];
   const map = {
     notes: ['notes'],
     progress: ['progress'],
@@ -43,7 +43,8 @@ function backupDataKeys(sectionId) {
     uploads: ['uploads'],
     notebook: ['notebook'],
     paper: ['paperNotes'],
-    game: ['game']
+    game: ['game'],
+    emath: ['emath']
   };
   return map[sectionId] || [];
 }
@@ -222,6 +223,17 @@ function mergeLearningData(data, sectionId) {
       STORAGE.set('game', data.game);
       parts.push('奥特曼能量数据 1 份');
     }
+  }
+  if (Array.isArray(data.emath)) {
+    const old = STORAGE.get('emath', []);
+    const merged = Array.isArray(old) ? old.slice() : [];
+    let n = 0;
+    data.emath.forEach(function (id) {
+      if (typeof id !== 'string' || !id || merged.indexOf(id) >= 0) return;
+      merged.push(id); n += 1;
+    });
+    if (n) STORAGE.set('emath', merged);
+    parts.push('电工数学已学 ' + n + ' 条');
   }
   let paperSaveError = '';
   let paperSavePromise = Promise.resolve();

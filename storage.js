@@ -29,7 +29,8 @@
     notebook: 'gaoshu_notebook_v2',
     game: 'gaoshu_game_v2',
     customWrong: 'gaoshu_custom_wrong_questions_v2',
-    practiceSession: 'gaoshu_practice_session_v2'
+    practiceSession: 'gaoshu_practice_session_v2',
+    emath: 'gaoshu_emath_done_v1'
   };
   const LEGACY_KEYS = {
     notes: 'gaoshu_user_notes_v1',
@@ -55,6 +56,7 @@
     { id: 'notebook', label: '电子错题本', unit: '条', desc: '收进电子错题本的题目、三色批注、荧光笔、错因、知识点和便签。', local: ['notebook'], dataKeys: ['notebook'] },
     { id: 'paper', label: '纸质笔记', unit: '篇', desc: '拍照上传的纸质笔记图片、标题、章节、标签、文字和 OCR 内容。', idb: true, dataKeys: ['paperNotes'] },
     { id: 'game', label: '奥特曼能量', unit: '条', desc: '能量星、炸弹、连击、章节 Boss 与徽章等游戏化学习数据。', local: ['game'], dataKeys: ['game'] }
+    ,{ id: 'emath', label: '电工里的数学已学', unit: '条', desc: '「电工里的数学」中已标记“已学”的知识点编号。', local: ['emath'], dataKeys: ['emath'] }
   ];
   const SECTION_BY_ID = {};
   const SECTION_BY_LOCAL = {};
@@ -478,7 +480,7 @@
     const out = {};
     Object.keys(KEYS).forEach(function (name) {
       const fallback = (name === 'notes' || name === 'progress' || name === 'readPositions' || name === 'game') ? {} :
-        ((name === 'favorites' || name === 'wrong' || name === 'examHistory' || name === 'notebook') ? [] : null);
+        ((name === 'favorites' || name === 'wrong' || name === 'examHistory' || name === 'notebook' || name === 'emath') ? [] : null);
       out[name] = get(name, fallback);
     });
     return out;
@@ -495,7 +497,8 @@
       readPositions: data.readPositions || {},
       practiceSession: data.practiceSession || null,
       notebook: data.notebook || [],
-      game: data.game || {}
+      game: data.game || {},
+      emath: data.emath || []
     };
   }
   function exportAll() {
@@ -585,7 +588,8 @@
       exams: (Array.isArray(data.examHistory) ? data.examHistory.length : 0) + (data.activeExam && data.activeExam.status === 'running' ? 1 : 0),
       resume: (data.lastView ? 1 : 0) + Object.keys(data.readPositions || {}).length,
       notebook: Array.isArray(data.notebook) ? data.notebook.length : 0,
-      game: (data.game && typeof data.game === 'object') ? 1 : 0
+      game: (data.game && typeof data.game === 'object') ? 1 : 0,
+      emath: Array.isArray(data.emath) ? data.emath.length : 0
     };
     const result = {};
     SECTIONS.forEach(function (sec) {

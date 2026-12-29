@@ -58,7 +58,7 @@
       { t: '学习闭环：先做，再验证', c: '自己点“会了”只是“待验证”，真正做对一次才算“已掌握”。首页会每天帮你把该复习的题捡起来。', tags: ['自评', '做对后验证', '今日复习'] },
       { t: '卡住时，先要提示', c: '题卡右上角「提示」可以先看考点和思路；还有公式「作弊器」、同类题加练和错题本批注。', tags: ['提示', '公式卡', '同类题'] },
       { t: '学习工具都在这里', c: '错题本支持三色批注和便签，错题可打印成小卷或公式卡；有疑问可以点「我要提问」先记下草稿。', tags: ['错题本', '打印', '我要提问'] },
-      { t: '快捷键与手机端', c: '按 / 或 Ctrl+K 搜索；聚焦题目按 Enter 展开答案；Esc 关闭弹层。手机端底部有字号与回顶工具栏。', tags: ['/', 'Enter', 'Esc'] }
+      { t: '快捷键与手机端', c: '按 / 或 Ctrl+K 搜索；聚焦题目按 Enter 展开答案；Esc 关闭弹层。手机端底部工具栏有「目录」「筛选」「更多」，点「更多」可回顶部和调字号（A-/A+）。', tags: ['/', 'Enter', 'Esc'] }
     ];
     let idx = 0;
     const overlay = document.createElement('div');
@@ -831,7 +831,18 @@
     const bar = document.createElement('div');
     bar.id = 'study-mobile-bar';
     bar.className = 'study-mobile-bar';
-    bar.innerHTML = '<button type="button" data-study-mobile="nav">目录</button><button type="button" data-study-mobile="filter">筛选</button><button type="button" data-study-mobile="top">回顶部</button><button type="button" data-study-mobile="font-sm">A-</button><button type="button" data-study-mobile="font-lg">A+</button>';
+    bar.innerHTML =
+      '<button type="button" data-study-mobile="nav">目录</button>' +
+      '<button type="button" data-study-mobile="filter">筛选</button>' +
+      '<button type="button" data-study-mobile="more" aria-haspopup="true" aria-expanded="false">更多 ▾</button>' +
+      '<div class="study-mobile-more" id="study-mobile-more" hidden>' +
+        '<span class="study-mobile-more-title">字号</span>' +
+        '<div class="study-mobile-more-row">' +
+          '<button type="button" data-study-mobile="font-sm" aria-label="缩小字号">A-</button>' +
+          '<button type="button" data-study-mobile="font-lg" aria-label="放大字号">A+</button>' +
+        '</div>' +
+        '<button type="button" class="study-mobile-more-top" data-study-mobile="top">↑ 回顶部</button>' +
+      '</div>';
     document.body.appendChild(bar);
     const saved = localStorage.getItem(FONT_KEY);
     if (saved === 'sm' || saved === 'lg' || saved === 'xl') document.body.classList.add('study-font-' + saved);
@@ -1111,13 +1122,24 @@
     const mob = e.target.closest('[data-study-mobile]');
     if (mob) {
       const kind = mob.getAttribute('data-study-mobile');
-      if (kind === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+      const moreMenu = document.getElementById('study-mobile-more');
+      if (kind === 'more') {
+        if (moreMenu) {
+          const open = moreMenu.hidden;
+          moreMenu.hidden = !open;
+          mob.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        return;
+      }
+      if (kind === 'top') { window.scrollTo({ top: 0, behavior: 'smooth' }); if (moreMenu) moreMenu.hidden = true; }
       else if (kind === 'filter') {
         const target = document.querySelector('.toolbar');
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (moreMenu) moreMenu.hidden = true;
       } else if (kind === 'nav') {
         document.body.classList.toggle('nav-open');
         if (typeof updateNavToggle === 'function') updateNavToggle();
+        if (moreMenu) moreMenu.hidden = true;
       } else {
         const levels = ['sm', 'md', 'lg', 'xl'];
         const stored = localStorage.getItem(FONT_KEY) || 'md';
@@ -1129,6 +1151,15 @@
         if (mode !== 'md') document.body.classList.add('study-font-' + mode);
         try { localStorage.setItem(FONT_KEY, mode); } catch (err) {}
       }
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-study-mobile]')) return;
+    const menu = document.getElementById('study-mobile-more');
+    if (menu && !menu.hidden) {
+      menu.hidden = true;
+      const moreBtn = document.querySelector('#study-mobile-bar [data-study-mobile="more"]');
+      if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
     }
   });
   document.addEventListener('click', function (e) {
@@ -1148,4 +1179,5 @@
   window.addEventListener('load', function () {
     setTimeout(function () { if (!onboardingSeen()) showOnboarding(false); }, 500);
   });
+  window.v2Toast = v2Toast;
 })();
