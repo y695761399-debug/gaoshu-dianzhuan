@@ -1,0 +1,119 @@
+/* ==========================================================================
+   电专专用 · 重庆电力高等专科学校 绿色主题
+   米白方格纸保留，蓝色题线/强调色统一换成学校青绿 #1b8183
+   ========================================================================== */
+:root {
+  --accent: #1b8183;
+  --accent-soft: rgba(27, 129, 131, 0.10);
+  --line: #c9e0dc;
+  --line-strong: #93c2bd;
+  --school-green: #1b8183;
+  --school-green-deep: #0f6668;
+  --school-green-soft: rgba(27, 129, 131, 0.08);
+}
+
+body {
+  background-image:
+    linear-gradient(rgba(27, 129, 131, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 129, 131, 0.06) 1px, transparent 1px);
+}
+
+/* ---------- 顶栏 ---------- */
+.site-header { border-bottom: 3px solid var(--school-green); }
+
+.site-header .brand .brand-mark {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  color: var(--school-green);
+}
+.site-header .brand .brand-mark img.brand-emblem {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+.site-header .brand .brand-name { color: #17383a; }
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 0;
+}
+.header-motto {
+  height: 32px;
+  width: auto;
+  display: block;
+  opacity: 0.9;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- 首页 hero 底部建筑剪影 ---------- */
+.home-hero { padding-bottom: 10px; }
+.home-buildings {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  height: 86px;
+  margin: 2px -4px -10px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.home-buildings img {
+  height: 100%;
+  width: auto;
+  display: block;
+  opacity: 0.72;
+}
+.home-buildings .hb-left { transform-origin: left bottom; }
+.home-buildings .hb-right { transform-origin: right bottom; }
+
+/* ---------- 变体：1 淡雅 / 2 标准 / 3 学院 ---------- */
+body[data-variant="1"] .site-header {
+  background: rgba(250, 248, 240, 0.94);
+}
+body[data-variant="1"] .header-motto { opacity: 0.62; }
+body[data-variant="1"] .home-buildings img { opacity: 0.42; }
+
+body[data-variant="2"] .site-header {
+  background: linear-gradient(180deg, rgba(27, 129, 131, 0.075), rgba(250, 248, 240, 0.94) 70%);
+}
+body[data-variant="2"] .header-motto { opacity: 0.95; }
+body[data-variant="2"] .home-buildings img { opacity: 0.72; }
+body[data-variant="2"] .site-header .brand .brand-seal {
+  color: #ffffff;
+  background: var(--school-green);
+  border-color: var(--school-green);
+  box-shadow: none;
+}
+
+body[data-variant="3"] .site-header {
+  background: #eef6f3;
+}
+body[data-variant="3"] .header-motto { opacity: 1; }
+body[data-variant="3"] .home-buildings img { opacity: 0.92; }
+body[data-variant="3"] .site-header .brand .brand-seal {
+  color: #ffffff;
+  background: var(--school-green);
+  border-color: var(--school-green);
+  box-shadow: none;
+}
+body[data-variant="3"] .home-hero {
+  border-bottom: 2px solid var(--school-green);
+  background: linear-gradient(180deg, rgba(27, 129, 131, 0.05), rgba(250, 248, 240, 0) 65%);
+}
+body[data-variant="3"] .home-summary-chip {
+  border-color: rgba(27, 129, 131, 0.35);
+  background: rgba(255, 255, 248, 0.9);
+}
+
+@media (max-width: 900px) {
+  .header-motto { display: none; }
+  .home-buildings { height: 62px; }
+  .site-header .brand .brand-mark { width: 32px; height: 32px; flex-basis: 32px; }
+}

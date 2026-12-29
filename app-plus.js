@@ -367,7 +367,7 @@ function notebookBindPage() {
       const val = mb.getAttribute('data-nb-mastery');
       if (masteryOf(qid) === val) clearQuestionProgress(qid);
       else recordMastery(qid, val);
-      if (parseRoute().name === 'wrong') render();
+      if (parseRoute().name === 'wrong') renderKeepingScroll();
       else updateNotebookList();
       return;
     }
@@ -403,7 +403,7 @@ function notebookBindPage() {
         const wi = wrongSet.indexOf(qid);
         if (wi >= 0) { wrongSet.splice(wi, 1); saveWrongSet(); }
         removeFromNotebook(qid);
-        render();
+        renderKeepingScroll();
         plusToast('已移出错题集');
         return;
       }

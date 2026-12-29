@@ -4,7 +4,8 @@
 function renderKeepingScroll() {
   const x = window.scrollX || 0;
   const y = window.scrollY || 0;
-  render();
+  window.__keepScrollRender = true;
+  try { render(); } finally { window.__keepScrollRender = false; }
   if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
   requestAnimationFrame(function () { window.scrollTo(x, y); });
 }

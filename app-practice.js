@@ -456,6 +456,8 @@ function renderQuizView() {
     if (!restored && typeof recordQuizPracticeSession === 'function') recordQuizPracticeSession();
     renderQuizList();
   }
-  window.scrollTo(0, 0);
-  restoreQuizListScroll();
+  if (!window.__keepScrollRender) {
+    window.scrollTo(0, 0);
+    restoreQuizListScroll();
+  }
 }

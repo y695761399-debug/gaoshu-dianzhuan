@@ -713,6 +713,10 @@ function renderHomeView() {
         '<span class="home-daily-btn">开战 →</span>' +
         '<span class="home-daily-stamp" aria-hidden="true">今日<br>挑战</span>' +
       '</a>' +
+      '<div class="home-buildings" aria-hidden="true">' +
+        '<img class="hb-left" src="assets/dianzhuan/building-left.png" alt="">' +
+        '<img class="hb-right" src="assets/dianzhuan/building-right.png" alt="">' +
+      '</div>' +
     '</section>' +
     continueCardHtml() +
     '<div class="home-grid-head"><div><span class="home-grid-title">学习入口</span><span class="home-grid-sub">从最需要的开始</span></div><span class="home-grid-count">共 6 个入口</span></div>' +
@@ -876,8 +880,10 @@ function renderQuestionsView() {
   state.q.limit = 24;
   if (typeof preparePracticeListRestore === 'function') preparePracticeListRestore();
   updateQuestionList();
-  window.scrollTo(0, 0);
-  if (typeof finishPracticeListRestore === 'function') finishPracticeListRestore();
+  if (!window.__keepScrollRender) {
+    window.scrollTo(0, 0);
+    if (typeof finishPracticeListRestore === 'function') finishPracticeListRestore();
+  }
 }
 
 function syncChips(containerId, attr, value) {
