@@ -108,7 +108,7 @@ rules.forEach(function (r) { ruleById[r.id] = r; });
 })();
 
 const state = {
-  q: { search: '', chapter: '', type: '', level: '', mastery: '', sort: '', expanded: false, limit: 24 },
+  q: { search: '', chapter: '', type: '', level: '', mastery: '', sort: '', ids: [], expanded: false, limit: 24 },
   n: { search: '', category: '', part: '', chapter: '', limit: 24 }
 };
 const qIndex = {};
@@ -131,6 +131,7 @@ function applyQuestionQueryFromHash() {
   state.q.level = query.level || '';
   state.q.mastery = query.m === 'unknown' || query.m === 'fuzzy' || query.m === 'mastered' ? query.m : '';
   state.q.sort = query.sort || '';
+  state.q.ids = query.ids ? query.ids.split('|').filter(function (id) { return !!id; }) : [];
   state.q.limit = 24;
 }
 function questionHashFromState() {
@@ -141,6 +142,7 @@ function questionHashFromState() {
   if (state.q.level) params.set('level', state.q.level);
   if (state.q.mastery) params.set('m', state.q.mastery);
   if (state.q.sort) params.set('sort', state.q.sort);
+  if (state.q.ids && state.q.ids.length) params.set('ids', state.q.ids.join('|'));
   const qs = params.toString();
   return '#/questions' + (qs ? '?' + qs : '');
 }
@@ -1175,6 +1177,12 @@ function parseRoute() {
     try { id = decodeURIComponent(id); } catch (e) {}
     return { name: 'examResult', id: id };
   }
+  if (raw === 'emath' || raw === 'emath/') return { name: 'emath' };
+  if (raw.indexOf('emath/') === 0) {
+    let eid = raw.slice('emath/'.length);
+    try { eid = decodeURIComponent(eid); } catch (e) {}
+    return { name: 'emathDetail', id: eid };
+  }
   if (raw === 'review' || raw === 'review/') return { name: 'review' };
   if (raw === 'wrong' || raw === 'wrong/') return { name: 'wrong' };
   if (raw === 'wrong/practice' || raw === 'wrong/practice/') return { name: 'wrongPractice' };
@@ -1221,7 +1229,7 @@ function parseRoute() {
 }
 
 function setActiveNav(name) {
-  const active = name === 'question' ? 'questions' : (name === 'note' ? 'notes' : (name === 'rule' ? 'rules' : (name === 'examResult' ? 'exam' : (name === 'wrongPractice' ? 'wrong' : ((name === 'upload' || name === 'uploadNew' || name === 'uploadEdit' || name === 'collect') ? 'uploads' : name)))));
+  const active = name === 'question' ? 'questions' : (name === 'note' ? 'notes' : (name === 'rule' ? 'rules' : (name === 'examResult' ? 'exam' : (name === 'wrongPractice' ? 'wrong' : (name === 'emathDetail' ? 'emath' : ((name === 'upload' || name === 'uploadNew' || name === 'uploadEdit' || name === 'collect') ? 'uploads' : name))))));
   document.querySelectorAll('#main-nav a').forEach(function (a) {
     if (a.getAttribute('data-nav') === active) a.classList.add('active');
     else a.classList.remove('active');

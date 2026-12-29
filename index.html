@@ -14,8 +14,8 @@
     (function () {
       var host = location.hostname;
       var online = location.protocol === 'https:' && host === 'y695761399-debug.github.io';
-      var commit = 'f70317fc92dd5218a356db7a46c8544567d4bf28';
-      var ver = '202612291245';
+      var commit = '@@GAOSHU_COMMIT@@';
+      var ver = '20261229-emath';
       window.__GAOSHU_VER__ = ver;
       window.__GAOSHU_BASE__ = online
         ? 'https://cdn.jsdelivr.net/gh/y695761399-debug/gaoshu-dianzhuan@' + commit + '/'
@@ -48,13 +48,15 @@
       window.__addCss('theme-f.css?v=' + ver);
       window.__addCss('theme-plus.css?v=' + ver);
       window.__addCss('theme-dianzhuan.css?v=' + ver);
+      window.__addCss('style-emath.css?v=' + ver);
       // 首屏脚本提前预载，避免加载器串行等待造成的多轮往返
       (function () {
         var base = window.__GAOSHU_BASE__ || '';
         [
-          'data.js', 'public_data.js', 'storage.js', 'app.js', 'app-views.js', 'app-sidebar.js', 'app-notes.js',
+          'data.js', 'public_data.js', 'storage.js', 'data_emath_1.js', 'data_emath_2.js', 'data_emath_3.js',
+          'app.js', 'app-views.js', 'app-sidebar.js', 'app-notes.js',
           'app-exam.js', 'app-upload.js', 'app-collect.js', 'app-theme.js', 'app-ai.js', 'app-ui.js',
-          'app-plus.js', 'study-v2.js', 'app-main.js'
+          'app-plus.js', 'study-v2.js', 'app-emath.js', 'app-main.js'
         ].forEach(function (file) {
           var l = document.createElement('link');
           l.rel = 'preload';
@@ -108,6 +110,7 @@
         <a class="home-back-btn" href="#/home" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.7V19h11v-8.3"/></svg>返回首页</a>
         <a href="#/questions" data-nav="questions">题库</a>
         <a href="#/review" data-nav="review">今日复习</a>
+        <a href="#/emath" data-nav="emath">电工里的数学<span class="ey-nav-new">新</span></a>
         <div class="nav-path-group" id="nav-path-group" hidden>
           <button type="button" class="nav-path-toggle" id="nav-path-toggle" aria-haspopup="true" aria-expanded="false" aria-label="当前位置与章节入口">
             <span class="nav-path-kicker">当前位置</span><span class="nav-path-text" id="nav-path-text"></span><span class="nav-chevron" aria-hidden="true">▾</span>
@@ -279,9 +282,10 @@
       }
       var coreFiles = ['data.js', 'public_data.js', 'storage.js'];
       var parallelFiles = [
+        'data_emath_1.js', 'data_emath_2.js', 'data_emath_3.js',
         'app.js', 'app-views.js', 'app-sidebar.js', 'app-notes.js',
         'app-exam.js', 'app-upload.js', 'app-collect.js', 'app-theme.js', 'app-ai.js', 'app-ui.js',
-        'app-plus.js', 'study-v2.js'
+        'app-plus.js', 'study-v2.js', 'app-emath.js'
       ];
       Promise.all(coreFiles.map(function (file) { return load(file + '?v=' + ver); })).then(function (coreOk) {
         if (!coreOk[0]) {

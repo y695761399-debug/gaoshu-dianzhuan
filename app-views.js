@@ -584,6 +584,7 @@ function homeEntryCardsHtml(mastered, total, pct, due, notesTotal, chapterCount,
     today: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/></svg>',
     bank: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 6a2 2 0 0 1 2-2M9 8h5M9 12h5M9 16h3"/></svg>',
     know: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M8.5 15.5a6 6 0 1 1 7 0c-.7.6-1 1.4-1 2.5h-5c0-1.1-.3-1.9-1-2.5z"/></svg>',
+    emath: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
     wrong: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.2L6 20V5a1 1 0 0 1 1-1z"/><path d="M9.5 8.5l5 5M14.5 8.5l-5 5"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M16 4v4h3M8 12h8M8 16h5"/></svg>',
     feed: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3.5" y="3.5" width="17" height="17" rx="3"/></svg>'
@@ -592,13 +593,14 @@ function homeEntryCardsHtml(mastered, total, pct, due, notesTotal, chapterCount,
     { cls: 'e-today', icon: 'today', idx: '01', title: '今日先看', desc: '根据掌握度推荐今天最该回看的几道题。', meta: due ? due + ' 项待复习' : '今天已清空', href: '#/review', go: '开始今日复习' },
     { cls: 'e-bank', icon: 'bank', idx: '02', title: '题库', desc: total + ' 道题按章节、难度、掌握度刷题。', meta: '已掌握 ' + mastered + ' / ' + total, href: '#/questions', go: '进入题库', progress: pct },
     { cls: 'e-know', icon: 'know', idx: '03', title: '知识点', desc: notesTotal + ' 篇概念、方法笔记，配有例题与交互图。', meta: chapterCount + ' 个章节 · 含公式口袋卡', href: '#/notes', go: '查看知识点' },
-    { cls: 'e-wrong', icon: 'wrong', idx: '04', title: '错题集', desc: '收进错题、做批注，集中复习薄弱点。', meta: wrongCount ? wrongCount + ' 道待复习' : '暂无错题，做错了自动收录', href: '#/wrong', go: '查看错题' },
-    { cls: 'e-note', icon: 'note', idx: '05', title: '笔记', desc: '电子错题本、纸质笔记和我的笔记都在这里。', meta: userNotes + ' 条笔记', href: '#/notebook', go: '打开笔记' },
-    { cls: 'e-feed', icon: 'feed', idx: '06', title: '新题投喂', desc: '拍照、截图或输入新题，补充自己的题库。', meta: uploadCount ? '已有 ' + uploadCount + ' 道上传题' : '等待上传 · 支持图片识别', href: '#/submit', go: '投喂新题' }
+    { cls: 'e-emath', icon: 'emath', idx: '04', title: '电工里的数学', desc: '把《电工数学讲义》9 章蒸馏成知识点卡：先看电工里的问题，再倒推数学，学完直接去题库练。', meta: (typeof window.gaoshuEmathStats === 'function' ? window.gaoshuEmathStats().chapters + ' 章 · ' + window.gaoshuEmathStats().total + ' 张卡' : '9 章 · 39 张卡'), href: '#/emath', go: '打开电工里的数学', badge: '新' },
+    { cls: 'e-wrong', icon: 'wrong', idx: '05', title: '错题集', desc: '收进错题、做批注，集中复习薄弱点。', meta: wrongCount ? wrongCount + ' 道待复习' : '暂无错题，做错了自动收录', href: '#/wrong', go: '查看错题' },
+    { cls: 'e-note', icon: 'note', idx: '06', title: '笔记', desc: '电子错题本、纸质笔记和我的笔记都在这里。', meta: userNotes + ' 条笔记', href: '#/notebook', go: '打开笔记' },
+    { cls: 'e-feed', icon: 'feed', idx: '07', title: '新题投喂', desc: '拍照、截图或输入新题，补充自己的题库。', meta: uploadCount ? '已有 ' + uploadCount + ' 道上传题' : '等待上传 · 支持图片识别', href: '#/submit', go: '投喂新题' }
   ];
   return cards.map(function (c) {
     return '<a class="home-entry ' + c.cls + '" href="' + c.href + '">' +
-      '<span class="home-entry-head"><span class="home-entry-icon">' + icons[c.icon] + '</span><span class="home-entry-idx">' + c.idx + '</span></span>' +
+      '<span class="home-entry-head"><span class="home-entry-icon">' + icons[c.icon] + '</span><span class="home-entry-idx">' + c.idx + '</span>' + (c.badge ? '<span class="home-entry-new">' + c.badge + '</span>' : '') + '</span>' +
       '<h3>' + c.title + '</h3>' +
       '<p>' + c.desc + '</p>' +
       '<span class="home-entry-status"><span class="home-status-dot"></span>' + c.meta + '</span>' +
@@ -719,7 +721,7 @@ function renderHomeView() {
       '</div>' +
     '</section>' +
     continueCardHtml() +
-    '<div class="home-grid-head"><div><span class="home-grid-title">学习入口</span><span class="home-grid-sub">从最需要的开始</span></div><span class="home-grid-count">共 6 个入口</span></div>' +
+    '<div class="home-grid-head"><div><span class="home-grid-title">学习入口</span><span class="home-grid-sub">从最需要的开始</span></div><span class="home-grid-count">共 7 个入口</span></div>' +
     '<div class="home-grid">' + homeEntryCardsHtml(mastered, total, pct, due, notesTotal, chapterCount, wrongCount, uploadCount, userNotes) + '</div>' +
     '<div class="home-moved-row">' +
       '<section class="home-moved-card home-mybox" aria-label="我的题匣">' +
@@ -817,6 +819,7 @@ function renderQuestionsView() {
 
   document.getElementById('q-level').addEventListener('change', function (e) {
     state.q.level = e.target.value || '';
+    state.q.ids = [];
     state.q.limit = 24;
     syncQuestionUrl();
     updateQuestionList();
@@ -824,12 +827,14 @@ function renderQuestionsView() {
   });
   document.getElementById('q-mastery').addEventListener('change', function (e) {
     state.q.mastery = e.target.value || '';
+    state.q.ids = [];
     state.q.limit = 24;
     syncQuestionUrl();
     updateQuestionList();
   });
   document.getElementById('q-sort').addEventListener('change', function (e) {
     state.q.sort = e.target.value || 'asc';
+    state.q.ids = [];
     state.q.limit = 24;
     syncQuestionUrl();
     updateQuestionList();
@@ -850,6 +855,7 @@ function renderQuestionsView() {
     state.q.level = '';
     state.q.mastery = '';
     state.q.sort = '';
+    state.q.ids = [];
     state.q.limit = 24;
     const chSel = document.getElementById('q-chapter'); if (chSel) chSel.value = '';
     const lvSel = document.getElementById('q-level'); if (lvSel) lvSel.value = '';
@@ -862,6 +868,7 @@ function renderQuestionsView() {
   });
   document.getElementById('q-chapter').addEventListener('change', function (e) {
     state.q.chapter = e.target.value || '';
+    state.q.ids = [];
     state.q.limit = 24;
     syncQuestionUrl();
     updateQuestionList();
@@ -871,6 +878,7 @@ function renderQuestionsView() {
     const chip = e.target.closest('button[data-type]');
     if (!chip) return;
     state.q.type = chip.getAttribute('data-type') || '';
+    state.q.ids = [];
     state.q.limit = 24;
     syncChips('q-types', 'type', state.q.type);
     syncQuestionUrl();
@@ -899,6 +907,7 @@ function filteredQuestions() {
   const s = state.q.search.trim().toLowerCase();
   const bank = questions.concat(uploadsAsQuestions());
   const items = bank.filter(function (q) {
+    if (state.q.ids && state.q.ids.length && state.q.ids.indexOf(q.id) < 0) return false;
     if (state.q.chapter && q.chapter !== state.q.chapter) return false;
     if (state.q.type && q.type !== state.q.type) return false;
     if (!matchLevel(q, state.q.level)) return false;
@@ -937,6 +946,7 @@ function updateQuestionList() {
   const limit = state.q.limit || 24;
   const shown = items.slice(0, limit);
   const filters = [];
+  if (state.q.ids && state.q.ids.length) filters.push('挂题范围：' + state.q.ids.length + ' 道');
   if (state.q.chapter) filters.push('章节：' + state.q.chapter);
   if (state.q.type) filters.push('题型：' + state.q.type);
   if (state.q.level) filters.push('难度：' + levelLabel(state.q.level));

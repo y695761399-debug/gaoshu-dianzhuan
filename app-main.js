@@ -87,6 +87,15 @@ function render() {
     document.title = '模拟考试结果 · 高数复习（电专专用）';
     renderExamResult(r.id);
     setActiveNav(r.name);
+  } else if (r.name === 'emath') {
+    document.title = '电工里的数学 · 高数复习（电专专用）';
+    if (typeof renderEmathView === 'function') renderEmathView();
+    else app.innerHTML = '<div class="empty-state"><strong>电工里的数学模块尚未加载</strong></div>';
+  } else if (r.name === 'emathDetail') {
+    document.title = '电工里的数学 · 高数复习（电专专用）';
+    if (typeof renderEmathDetail === 'function') renderEmathDetail(r.id);
+    else app.innerHTML = '<div class="empty-state"><strong>电工里的数学模块尚未加载</strong></div>';
+    setActiveNav(r.name);
   } else if (r.name === 'review') {
     document.title = '今日复习 · 高数复习（电专专用）';
     renderReviewView();
@@ -410,6 +419,7 @@ function init() {
         state.q.type = '';
         state.q.level = '';
         state.q.mastery = '';
+        state.q.ids = [];
         const qh = questionHashFromState();
         if (location.hash === qh) render();
         else location.hash = qh;
@@ -443,6 +453,7 @@ function init() {
         state.q.type = '';
         state.q.level = '';
         state.q.mastery = '';
+        state.q.ids = [];
         sideState.expanded['ch:' + state.q.chapter] = true;
         const qh = questionHashFromState();
         if (location.hash === qh) render();

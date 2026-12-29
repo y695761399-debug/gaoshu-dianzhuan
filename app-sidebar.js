@@ -75,6 +75,7 @@ function handleSideSearch(raw) {
     [/AI|识题/i, '#/ai'],
     [/数据管理|设置/, '#/data'],
     [/今日复习/, '#/review'],
+    [/电工里的数学|电工数学|电专.*数学/, '#/emath'],
     [/秘籍|手册|说明/, '#/about']
   ];
   for (let i = 0; i < features.length; i++) {
@@ -92,6 +93,7 @@ function handleSideSearch(raw) {
   state.q.level = '';
   state.q.mastery = '';
   state.q.sort = '';
+  state.q.ids = [];
   state.q.limit = 24;
   closeMobileNav();
   const qh = questionHashFromState();
