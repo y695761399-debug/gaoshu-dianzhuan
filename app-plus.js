@@ -995,6 +995,10 @@ function plusSimpleExample(q) {
   if (ch.indexOf('导数的应用') >= 0) return '<p>比如 $f(x)=x^2$ 在 $[-1,1]$ 上，$f\'(x)=2x$：$x<0$ 时为负，$x>0$ 时为正，所以先减后增，最小值在 $x=0$ 取得。先求导、找驻点，再列符号。</p>';
   if (ch.indexOf('不定积分') >= 0) return '<p>比如 $\\int 2x\\,dx=x^2+C$，因为 $(x^2+C)\'=2x$。积分就是反向找原函数，最后别忘了加 $C$。</p>';
   if (ch.indexOf('定积分') >= 0 || ch.indexOf('变限积分') >= 0) return '<p>比如 $\\int_0^1 2x\\,dx=[x^2]_0^1=1$：先找原函数，再代上限减下限。几何意义就是曲线下的面积。</p>';
+  if (ch.indexOf('微分方程') >= 0) return '<p>比如 $y\'=2x$，两边对 $x$ 积分得 $y=x^2+C$：先认出方程类型（可分离、一阶线性、齐次…），再套对应的解法，最后把初值代进去定出 $C$。</p>';
+  if (ch.indexOf('无穷级数') >= 0) return '<p>比如 $\\sum_{n=1}^{\\infty}\\frac{1}{2^n}=1$，这是首项 $\\frac12$、公比 $\\frac12$ 的等比级数，和为 $\\frac{1/2}{1-1/2}=1$。先判类型（正项/交错/幂级数），再选判别法。</p>';
+  if (ch.indexOf('拉普拉斯') >= 0) return '<p>比如 $\\mathcal{L}\\{1\\}=\\frac{1}{s}$，$\\mathcal{L}\\{e^{at}\\}=\\frac{1}{s-a}$：先查表套基本变换，再利用线性性质逐项变换，解方程时把初值也一起带进去。</p>';
+  if (ch.indexOf('线性代数') >= 0) return '<p>比如二阶行列式 $\\begin{vmatrix}1&2\\\\3&4\\end{vmatrix}=1\\cdot4-2\\cdot3=-2$：先把矩阵按行/列变换化成阶梯形，再读数秩、解方程组或求特征值。</p>';
   return '<p>先把题目里的数字或函数换成一个最简单的版本（例如 $x=1$、只有一个项），验证公式和步骤，再把原来的条件代回去。</p>';
 }
 function plusVariantQuestions(q) {
