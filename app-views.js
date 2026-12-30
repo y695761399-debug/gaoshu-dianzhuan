@@ -1272,7 +1272,12 @@ function renderNoteDetail(id) {
     '<h1 class="detail-title">' + escapeHtml(n.title) + '</h1>' +
     '<div class="detail-meta"><span class="badge chapter">' + escapeHtml(n.chapter || n.part || '其他') + '</span>' + (n.section ? '<span class="badge section">' + escapeHtml(n.section) + '</span>' : '') + '<span class="badge cat-' + catClass(n.category) + '">' + escapeHtml(n.category) + '</span>' + tags + '</div>' +
     (n.summary_html ? '<div class="detail-summary">' + n.summary_html + '</div>' : '') +
-    '<div id="note-pilot-graph" class="ig-slot"></div>' +
+    (function () {
+      const gs = window.GAOSHU_GRAPHS;
+      // 已知没有交互图的笔记不渲染空槽，避免一直显示“加载中”
+      if (gs && !gs.some(function (s) { return s.id === n.id; })) return '';
+      return '<div id="note-pilot-graph" class="ig-slot"></div>';
+    })() +
     '<div class="detail-body" id="note-detail-body">' + bodyHtml + '</div>' +
     relatedPanel(n) +
     noteRelatedEntryHtml(n) +
@@ -1309,6 +1314,9 @@ function renderNoteDetail(id) {
             });
             igCard.appendChild(zoomBtn);
           }
+        } else if (!igSpec) {
+          igSlot.hidden = true;
+          igSlot.innerHTML = '';
         }
       });
     };
