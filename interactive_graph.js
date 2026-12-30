@@ -56,8 +56,440 @@
     }
   }
 
+  function compileExpr3(expr, paramKeys, varNames) {
+    if (typeof expr === 'number') {
+      return function () { return expr; };
+    }
+    const vn = varNames || [];
+    try {
+      const fn = new Function(...vn, ...paramKeys, 'pi', 'e',
+        'with (Math) { return (' + expr + '); }');
+      return function (args, params) {
+        try {
+          const a = args ? args.slice() : [];
+          for (let i = 0; i < paramKeys.length; i++) a.push(params[paramKeys[i]]);
+          a.push(Math.PI, Math.E);
+          const r = fn.apply(null, a);
+          return (typeof r === 'number' && isFinite(r)) ? r : null;
+        } catch (e) { return null; }
+      };
+    } catch (e) {
+      console.error('igraph3 compile expr failed:', expr, e);
+      return function () { return null; };
+    }
+  }
+
+  function mount3d(container, spec) {
+    const W3 = W, H3 = H;
+    const paramSpecs = spec.params || [];
+    const paramKeys = paramSpecs.map(function (p) { return p.key; });
+    const defaults = {};
+    const params = {};
+    paramSpecs.forEach(function (p) { defaults[p.key] = p.value; params[p.key] = p.value; });
+
+    function clamp3(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function compile3(expr, varNames) { return compileExpr3(expr, paramKeys, varNames || []); }
+    function evalScalar(v) {
+      if (typeof v === 'number') return v;
+      if (typeof v === 'string') {
+        if (Object.prototype.hasOwnProperty.call(params, v)) return params[v];
+        const r = compile3(v, [])([], params);
+        if (r !== null) return r;
+        const n = parseFloat(v);
+        return isFinite(n) ? n : 0;
+      }
+      return Number(v) || 0;
+    }
+
+    const surfaces = (spec.surfaces || []).map(function (s, i) {
+      return {
+        spec: s,
+        fx: compile3(s.xExpr, ['u', 'v']),
+        fy: compile3(s.yExpr, ['u', 'v']),
+        fz: compile3(s.zExpr, ['u', 'v']),
+        color: s.color || PALETTE[i % PALETTE.length],
+        nu: s.samplesU || 30,
+        nv: s.samplesV || 14,
+        opacity: s.opacity != null ? s.opacity : 0.42,
+        wire: s.wire !== false,
+        wireOpacity: s.wireOpacity != null ? s.wireOpacity : 0.16
+      };
+    });
+    const curves3d = (spec.curves3d || []).map(function (c, i) {
+      return {
+        spec: c,
+        fx: compile3(c.xExpr, ['t']),
+        fy: compile3(c.yExpr, ['t']),
+        fz: compile3(c.zExpr, ['t']),
+        color: c.color || PALETTE[i % PALETTE.length],
+        width: c.width || 2.4,
+        dash: !!c.dash
+      };
+    });
+    const lines3d = (spec.lines3d || []).map(function (l) {
+      return {
+        spec: l,
+        from: (l.from || [0, 0, 0]).map(function (e) { return compile3(e, []); }),
+        to: (l.to || [0, 0, 0]).map(function (e) { return compile3(e, []); }),
+        color: l.color || '#285586',
+        width: l.width || 1.8,
+        arrow: !!l.arrow
+      };
+    });
+    const polygons3d = (spec.polygons3d || []).map(function (p, i) {
+      return {
+        spec: p,
+        points: (p.points || []).map(function (pt) {
+          return pt.map(function (e) { return compile3(e, []); });
+        }),
+        color: p.color || PALETTE[i % PALETTE.length],
+        fillOpacity: p.fillOpacity != null ? p.fillOpacity : 0.38,
+        stroke: p.stroke !== false,
+        strokeOpacity: p.strokeOpacity != null ? p.strokeOpacity : 0.6
+      };
+    });
+    const points3d = (spec.points3d || []).map(function (p, i) {
+      const at = p.at || [0, 0, 0];
+      return {
+        spec: p,
+        f: at.map(function (e) { return compile3(e, []); }),
+        color: p.color || PALETTE[i % PALETTE.length]
+      };
+    });
+    const readouts = (spec.readouts || []).map(function (r) {
+      return { label: r.label || '', fn: compile3(r.expr, []) };
+    });
+
+    const xr = spec.xRange || [-1, 1];
+    const yr = spec.yRange || [-1, 1];
+    const zr = spec.zRange || [-1, 1];
+    const cx3 = (xr[0] + xr[1]) / 2, cy3 = (yr[0] + yr[1]) / 2, cz3 = (zr[0] + zr[1]) / 2;
+    const span3 = Math.max(xr[1] - xr[0], yr[1] - yr[0], zr[1] - zr[0]) || 1;
+    const rx3 = xr[1] - xr[0], ry3 = yr[1] - yr[0], rz3 = zr[1] - zr[0];
+    const radius3 = Math.max(0.001, 0.5 * Math.sqrt(rx3 * rx3 + ry3 * ry3 + rz3 * rz3));
+    const view0 = Object.assign({ yaw: 35, pitch: 22, zoom: 1 }, spec.view || {});
+    let yaw = view0.yaw * Math.PI / 180;
+    let pitch = clamp3(view0.pitch * Math.PI / 180, -1.45, 1.45);
+    let zoom = view0.zoom || 1;
+    let drag3 = null;
+
+    function project3(p) {
+      const x = p[0] - cx3, y = p[1] - cy3, z = p[2] - cz3;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = x * cy - y * sy;
+      const y1 = x * sy + y * cy;
+      const z1 = z;
+      const y2 = y1 * cp - z1 * sp;
+      const z2 = y1 * sp + z1 * cp;
+      const scale = Math.min(W3, H3) * 0.54 / radius3 * zoom;
+      return { x: W3 / 2 + x1 * scale, y: H3 / 2 - z2 * scale, depth: y2 };
+    }
+
+    const LIGHT3 = (function () {
+      const l = [0.35, 0.45, 0.82];
+      const n = Math.sqrt(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]) || 1;
+      return [l[0] / n, l[1] / n, l[2] / n];
+    })();
+    function normal3(a, b, c) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+      return [nx, ny, nz];
+    }
+    function hexRgb(hex) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+      if (!m) return null;
+      const n = parseInt(m[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function shade3(hex, f) {
+      const rgb = hexRgb(hex);
+      if (!rgb) return hex;
+      let r = rgb[0], g = rgb[1], b = rgb[2];
+      if (f <= 1) { r *= f; g *= f; b *= f; }
+      else {
+        const t = Math.min(1, f - 1);
+        r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t;
+      }
+      return 'rgb(' + Math.round(clamp3(r, 0, 255)) + ',' + Math.round(clamp3(g, 0, 255)) + ',' + Math.round(clamp3(b, 0, 255)) + ')';
+    }
+    function arrowSvg(pa, pb, color, size) {
+      const dx = pb.x - pa.x, dy = pb.y - pa.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const L = size || 8, Wd = (size || 8) * 0.5;
+      const bx = pb.x - ux * L, by = pb.y - uy * L;
+      return '<path d="M' + pb.x.toFixed(1) + ' ' + pb.y.toFixed(1) +
+        ' L' + (bx - uy * Wd).toFixed(1) + ' ' + (by + ux * Wd).toFixed(1) +
+        ' L' + (bx + uy * Wd).toFixed(1) + ' ' + (by - ux * Wd).toFixed(1) +
+        ' Z" fill="' + color + '"/>';
+    }
+
+    const uid = 'ig3' + Math.random().toString(36).slice(2, 8);
+    const interactiveHint = '拖动画面旋转视角' + (paramSpecs.length ? ' · 拖动滑块改变参数' : '');
+    container.innerHTML =
+      '<div class="ig-card">' +
+        '<div class="ig-head"><span class="ig-badge">3D 交互图</span><span class="ig-sub">' + interactiveHint + '</span></div>' +
+        '<div class="ig-canvas-wrap"><svg class="ig-svg ig-svg3d" viewBox="0 0 ' + W3 + ' ' + H3 + '" role="img" aria-label="3D 交互图：' + esc(spec.caption || '') + '" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs><clipPath id="' + uid + '-clip"><rect x="0" y="0" width="' + W3 + '" height="' + H3 + '"/></clipPath></defs>' +
+          '<rect x="0" y="0" width="' + W3 + '" height="' + H3 + '" fill="#fffdf8" stroke="#ddd4c4"/>' +
+          '<g class="ig3-grid" clip-path="url(#' + uid + '-clip)"></g>' +
+          '<g class="ig3-axes"></g>' +
+          '<g class="ig3-faces" clip-path="url(#' + uid + '-clip)"></g>' +
+          '<g class="ig3-lines" clip-path="url(#' + uid + '-clip)"></g>' +
+          '<g class="ig3-points"></g>' +
+        '</svg></div>' +
+        '<div class="ig-controls"></div>' +
+        '<div class="ig-readout"></div>' +
+        '<div class="ig-legend"></div>' +
+        (spec.caption ? '<p class="ig-caption">' + esc(spec.caption) + '</p>' : '') +
+        '<div class="ig-hint">提示：拖动画面旋转视角，拖动下方滑块改变参数；点“重置”恢复默认视角与参数。</div>' +
+      '</div>';
+
+    const svg = container.querySelector('.ig-svg');
+    const gridG = container.querySelector('.ig3-grid');
+    const axesG = container.querySelector('.ig3-axes');
+    const facesG = container.querySelector('.ig3-faces');
+    const linesG = container.querySelector('.ig3-lines');
+    const pointsG = container.querySelector('.ig3-points');
+    const controlsEl = container.querySelector('.ig-controls');
+    const readoutEl = container.querySelector('.ig-readout');
+    const legendEl = container.querySelector('.ig-legend');
+
+    let controlsHtml = '';
+    paramSpecs.forEach(function (p) {
+      const id = uid + '-p-' + p.key;
+      controlsHtml += '<label class="ig-param" for="' + id + '"><span class="ig-param-name">' + esc(p.label) + '</span>' +
+        '<input type="range" id="' + id + '" data-param="' + esc(p.key) + '" min="' + p.min + '" max="' + p.max + '" step="' + (p.step || 0.1) + '" value="' + p.value + '">' +
+        '<output class="ig-param-val" data-out="' + esc(p.key) + '">' + fmt(p.value) + '</output></label>';
+    });
+    controlsHtml += '<button type="button" class="btn ig-reset">重置</button>';
+    controlsEl.innerHTML = controlsHtml;
+
+    let legendHtml = '';
+    surfaces.forEach(function (s, i) {
+      legendHtml += '<span class="ig-legend-item"><i style="background:' + s.color + '"></i>' + esc(s.spec.label || ('曲面' + (i + 1))) + '</span>';
+    });
+    curves3d.forEach(function (c, i) {
+      legendHtml += '<span class="ig-legend-item"><i style="background:' + c.color + '"></i>' + esc(c.spec.label || ('曲线' + (i + 1))) + '</span>';
+    });
+    polygons3d.forEach(function (p) {
+      if (p.spec.label) legendHtml += '<span class="ig-legend-item"><i style="background:' + p.color + '"></i>' + esc(p.spec.label) + '</span>';
+    });
+    legendEl.innerHTML = legendHtml;
+
+    function update3() {
+      let gridHtml = '';
+      if (spec.grid !== false) {
+        const gz = spec.gridZ != null ? Number(spec.gridZ) : (zr[0] <= 0 && zr[1] >= 0 ? 0 : zr[0]);
+        const step = niceStep(span3, 6);
+        for (let gx = Math.ceil(xr[0] / step) * step; gx <= xr[1] + 1e-9; gx += step) {
+          const a = project3([gx, yr[0], gz]), b = project3([gx, yr[1], gz]);
+          gridHtml += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#e6ded0" stroke-width="0.8"/>';
+        }
+        for (let gy = Math.ceil(yr[0] / step) * step; gy <= yr[1] + 1e-9; gy += step) {
+          const a = project3([xr[0], gy, gz]), b = project3([xr[1], gy, gz]);
+          gridHtml += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="#e6ded0" stroke-width="0.8"/>';
+        }
+      }
+      gridG.innerHTML = gridHtml;
+
+      let axisHtml = '';
+      const y0a = clamp3(0, yr[0], yr[1]), z0a = clamp3(0, zr[0], zr[1]), x0a = clamp3(0, xr[0], xr[1]);
+      const axisDefs = [
+        { a: [xr[0], y0a, z0a], b: [xr[1], y0a, z0a], label: 'x', color: '#6b7473' },
+        { a: [x0a, yr[0], z0a], b: [x0a, yr[1], z0a], label: 'y', color: '#6b7473' },
+        { a: [x0a, y0a, zr[0]], b: [x0a, y0a, zr[1]], label: 'z', color: '#285586' }
+      ];
+      axisDefs.forEach(function (ax) {
+        const pa = project3(ax.a), pb = project3(ax.b);
+        const dx = pb.x - pa.x, dy = pb.y - pa.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        axisHtml += '<line x1="' + pa.x.toFixed(1) + '" y1="' + pa.y.toFixed(1) + '" x2="' + pb.x.toFixed(1) + '" y2="' + pb.y.toFixed(1) + '" stroke="' + ax.color + '" stroke-width="1.4" opacity="0.8"/>';
+        axisHtml += arrowSvg(pa, pb, ax.color, 8);
+        axisHtml += '<text x="' + (pb.x + ux * 11).toFixed(1) + '" y="' + (pb.y + uy * 11 + 4).toFixed(1) + '" font-size="12" font-weight="700" fill="' + ax.color + '" text-anchor="' + (ux < 0 ? 'end' : 'start') + '">' + ax.label + '</text>';
+      });
+      axesG.innerHTML = axisHtml;
+
+      const faces = [];
+      surfaces.forEach(function (s) {
+        const u0 = evalScalar(s.spec.uRange[0]), u1 = evalScalar(s.spec.uRange[1]);
+        const v0 = evalScalar(s.spec.vRange[0]), v1 = evalScalar(s.spec.vRange[1]);
+        const nu = s.nu, nv = s.nv;
+        const wg = [], pg = [];
+        for (let i = 0; i <= nu; i++) {
+          const u = u0 + (u1 - u0) * i / nu;
+          const wrow = [], prow = [];
+          for (let j = 0; j <= nv; j++) {
+            const v = v0 + (v1 - v0) * j / nv;
+            const x = s.fx([u, v], params), y = s.fy([u, v], params), z = s.fz([u, v], params);
+            if (x === null || y === null || z === null) { wrow.push(null); prow.push(null); }
+            else { const w = [x, y, z]; wrow.push(w); prow.push(project3(w)); }
+          }
+          wg.push(wrow); pg.push(prow);
+        }
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+          const a = wg[i][j], b = wg[i + 1][j], c = wg[i + 1][j + 1], d = wg[i][j + 1];
+          if (!a || !b || !c || !d) continue;
+          const pa = pg[i][j], pb = pg[i + 1][j], pc = pg[i + 1][j + 1], pd = pg[i][j + 1];
+          if (!pa || !pb || !pc || !pd) continue;
+          const n = normal3(a, b, c);
+          const light = Math.abs(n[0] * LIGHT3[0] + n[1] * LIGHT3[1] + n[2] * LIGHT3[2]);
+          faces.push({
+            pts: [pa, pb, pc, pd],
+            depth: (pa.depth + pb.depth + pc.depth + pd.depth) / 4,
+            fill: shade3(s.color, 0.72 + 0.36 * light),
+            opacity: s.opacity,
+            stroke: s.wire ? shade3(s.color, 0.55) : null,
+            strokeOpacity: s.wireOpacity,
+            strokeWidth: 0.7
+          });
+        }
+      });
+      polygons3d.forEach(function (p) {
+        const wpts = [], spts = [];
+        for (let i = 0; i < p.points.length; i++) {
+          const vals = p.points[i].map(function (f) { return f([], params); });
+          if (vals.some(function (v) { return v === null; })) return;
+          wpts.push(vals); spts.push(project3(vals));
+        }
+        if (wpts.length < 3) return;
+        const n = normal3(wpts[0], wpts[1], wpts[2]);
+        const light = Math.abs(n[0] * LIGHT3[0] + n[1] * LIGHT3[1] + n[2] * LIGHT3[2]);
+        faces.push({
+          pts: spts,
+          depth: spts.reduce(function (t, q) { return t + q.depth; }, 0) / spts.length,
+          fill: shade3(p.color, 0.72 + 0.36 * light),
+          opacity: p.fillOpacity,
+          stroke: p.stroke ? shade3(p.color, 0.55) : null,
+          strokeOpacity: p.strokeOpacity,
+          strokeWidth: 1.1
+        });
+      });
+      faces.sort(function (a, b) { return a.depth - b.depth; });
+      let facesHtml = '';
+      faces.forEach(function (f) {
+        facesHtml += '<polygon points="' + f.pts.map(function (q) { return q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(' ') +
+          '" fill="' + f.fill + '" fill-opacity="' + f.opacity + '"' +
+          (f.stroke ? ' stroke="' + f.stroke + '" stroke-opacity="' + f.strokeOpacity + '" stroke-width="' + f.strokeWidth + '" stroke-linejoin="round"' : '') + '/>';
+      });
+      facesG.innerHTML = facesHtml;
+
+      let linesHtml = '';
+      lines3d.forEach(function (l) {
+        const fa = l.from.map(function (f) { return f([], params); });
+        const tb = l.to.map(function (f) { return f([], params); });
+        if (fa.some(function (v) { return v === null; }) || tb.some(function (v) { return v === null; })) return;
+        const pa = project3(fa), pb = project3(tb);
+        linesHtml += '<line x1="' + pa.x.toFixed(1) + '" y1="' + pa.y.toFixed(1) + '" x2="' + pb.x.toFixed(1) + '" y2="' + pb.y.toFixed(1) + '" stroke="' + l.color + '" stroke-width="' + l.width + '" stroke-linecap="round"/>';
+        if (l.arrow) linesHtml += arrowSvg(pa, pb, l.color, 8);
+        if (l.spec.label) {
+          const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2;
+          linesHtml += '<text x="' + (mx + 7).toFixed(1) + '" y="' + (my - 6).toFixed(1) + '" font-size="11.5" font-weight="600" fill="' + l.color + '">' + esc(l.spec.label) + '</text>';
+        }
+      });
+      curves3d.forEach(function (c) {
+        const t0 = evalScalar(c.spec.tRange[0]), t1 = evalScalar(c.spec.tRange[1]);
+        const n = c.spec.samples || 160;
+        let d = '', pen = false;
+        for (let i = 0; i <= n; i++) {
+          const t = t0 + (t1 - t0) * i / n;
+          const x = c.fx([t], params), y = c.fy([t], params), z = c.fz([t], params);
+          if (x === null || y === null || z === null) { pen = false; continue; }
+          const q = project3([x, y, z]);
+          d += (pen ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+          pen = true;
+        }
+        linesHtml += '<path d="' + d + '" fill="none" stroke="' + c.color + '" stroke-width="' + c.width + '"' +
+          (c.dash ? ' stroke-dasharray="7 5"' : '') + ' stroke-linecap="round" stroke-linejoin="round"/>';
+      });
+      linesG.innerHTML = linesHtml;
+
+      let pointsHtml = '';
+      points3d.forEach(function (p) {
+        const vals = p.f.map(function (f) { return f([], params); });
+        if (vals.some(function (v) { return v === null; })) return;
+        const q = project3(vals);
+        pointsHtml += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '" r="4.5" fill="' + p.color + '" stroke="#fffdf8" stroke-width="1.5"/>';
+        if (p.spec.label) pointsHtml += '<text x="' + (q.x + 8).toFixed(1) + '" y="' + (q.y - 8).toFixed(1) + '" font-size="11.5" font-weight="600" fill="' + p.color + '">' + esc(p.spec.label) + '</text>';
+      });
+      pointsG.innerHTML = pointsHtml;
+
+      let readHtml = '';
+      readouts.forEach(function (r) {
+        const val = r.fn([], params);
+        readHtml += '<span class="ig-readout-item">' + esc(r.label + ' = ' + (val === null ? '—' : fmt(val))) + '</span>';
+      });
+      readoutEl.innerHTML = readHtml;
+
+      paramSpecs.forEach(function (p) {
+        const inp = controlsEl.querySelector('[data-param="' + p.key + '"]');
+        const out = controlsEl.querySelector('[data-out="' + p.key + '"]');
+        if (inp) inp.value = params[p.key];
+        if (out) out.textContent = fmt(params[p.key]);
+      });
+    }
+
+    function onDown3(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      drag3 = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, yaw: yaw, pitch: pitch };
+      try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    }
+    function onMove3(e) {
+      if (!drag3) return;
+      const dx = e.clientX - drag3.sx, dy = e.clientY - drag3.sy;
+      yaw = drag3.yaw - dx * 0.008;
+      pitch = clamp3(drag3.pitch - dy * 0.008, -1.45, 1.45);
+      update3();
+      e.preventDefault();
+    }
+    function onUp3(e) {
+      if (!drag3) return;
+      drag3 = null;
+      try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+    svg.addEventListener('pointerdown', onDown3);
+    svg.addEventListener('pointermove', onMove3);
+    svg.addEventListener('pointerup', onUp3);
+    svg.addEventListener('pointercancel', onUp3);
+    svg.addEventListener('pointerleave', function (e) { if (drag3) onUp3(e); });
+    svg.style.touchAction = 'none';
+
+    controlsEl.addEventListener('input', function (e) {
+      const t = e.target;
+      if (!t || !t.dataset || !t.dataset.param) return;
+      params[t.dataset.param] = parseFloat(t.value);
+      update3();
+    });
+    controlsEl.addEventListener('click', function (e) {
+      if (e.target.closest('.ig-reset')) {
+        paramSpecs.forEach(function (p) { params[p.key] = defaults[p.key]; });
+        yaw = view0.yaw * Math.PI / 180;
+        pitch = clamp3(view0.pitch * Math.PI / 180, -1.45, 1.45);
+        zoom = view0.zoom || 1;
+        update3();
+      }
+    });
+
+    update3();
+    return function cleanup() {
+      svg.removeEventListener('pointerdown', onDown3);
+      svg.removeEventListener('pointermove', onMove3);
+      svg.removeEventListener('pointerup', onUp3);
+      svg.removeEventListener('pointercancel', onUp3);
+      drag3 = null;
+    };
+  }
+
   function mount(container, spec) {
     if (!container || !spec) return function () {};
+    if (spec.type === '3d' || spec.dim === 3) return mount3d(container, spec);
     const uid = 'ig' + Math.random().toString(36).slice(2, 8);
     const xMin = spec.xRange[0], xMax = spec.xRange[1];
     const yMin = spec.yRange[0], yMax = spec.yRange[1];

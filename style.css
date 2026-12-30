@@ -880,6 +880,8 @@ details.answer > summary:hover { background: rgba(30, 92, 88, 0.06); }
 .ig-svg .ig-point.draggable:active { cursor: grabbing; }
 .ig-svg .ig-hit { cursor: grab; }
 .ig-svg .ig-hit:active { cursor: grabbing; }
+.ig-svg3d { cursor: grab; }
+.ig-svg3d:active { cursor: grabbing; }
 .ig-controls {
   display: flex;
   flex-wrap: wrap;
