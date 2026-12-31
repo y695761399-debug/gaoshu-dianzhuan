@@ -399,6 +399,9 @@ function init() {
   ensureUploadsLoaded().then(function () {
     renderSidebar(parseRoute());
     render();
+    if (window.GAOSHU_CLOUD && typeof window.GAOSHU_CLOUD.init === 'function') {
+      try { window.GAOSHU_CLOUD.init(); } catch (e) {}
+    }
   });
   // 首屏渲染完成并让用户先看到内容后，再预取答案与笔记正文，避免和首屏抢带宽/主线程
   setTimeout(function () {
