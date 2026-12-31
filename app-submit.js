@@ -596,6 +596,7 @@ function renderSubmitShareView() {
         '<p class="related-label">提交包包含 `submission.json`（标题、章节、标签、思路、图片引用）、`images/` 图片文件和 `提交说明.md`，不会自动联网。</p>' +
         '<div class="submit-action-buttons">' +
           '<button type="button" class="btn btn-primary" data-submit-export="1">导出提交包 .zip</button>' +
+          '<button type="button" class="btn" data-submit-cloud="1">直接云端投稿（需登录）</button>' +
           '<button type="button" class="btn" data-submit-copy="1">复制题目信息</button>' +
           '<button type="button" class="btn" data-submit-github="1">打开 GitHub 提交页</button>' +
         '</div>' +
@@ -661,6 +662,20 @@ function handleSubmitClick(e) {
   if (!t || typeof t.closest !== 'function') return false;
   const exportBtn = t.closest('[data-submit-export]');
   if (exportBtn) { e.preventDefault(); exportSubmissionPackage(); return true; }
+  const cloudBtn = t.closest('[data-submit-cloud]');
+  if (cloudBtn) {
+    e.preventDefault();
+    const selected = submitSelectedItems();
+    if (!selected.length) { showSubmitToast('请先至少选择一道题', true); return true; }
+    if (!window.GAOSHU_CLOUD || typeof window.GAOSHU_CLOUD.submitUploads !== 'function') {
+      showSubmitToast('云端投稿功能尚未加载，请刷新页面后重试', true);
+      return true;
+    }
+    const cst = window.GAOSHU_CLOUD.state || {};
+    if (!cst.token) { window.GAOSHU_CLOUD.openModal('login'); return true; }
+    window.GAOSHU_CLOUD.submitUploads(selected, 'new', function (msg, bad) { showSubmitToast(msg, bad); });
+    return true;
+  }
   const copyBtn = t.closest('[data-submit-copy]');
   if (copyBtn) {
     e.preventDefault();
