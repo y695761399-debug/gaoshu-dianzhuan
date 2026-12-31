@@ -548,6 +548,9 @@ function saveUploadForm() {
         if (typeof submitSaveReviewRecords === 'function') return submitSaveReviewRecords([rec], '上传错题隐藏审核');
       }).catch(function () {});
     }
+    if (window.GAOSHU_CLOUD && typeof window.GAOSHU_CLOUD.submitUploadAuto === 'function') {
+      window.GAOSHU_CLOUD.submitUploadAuto('wrong', reviewItem);
+    }
     uploadFormActive = false;
     if (location.hash === '#/wrong') render(); else location.hash = '#/wrong';
     return;
@@ -558,6 +561,9 @@ function saveUploadForm() {
     const idx = uploadItems.findIndex(function (it) { return it.id === item.id; });
     if (idx >= 0) uploadItems[idx] = item; else uploadItems.push(item);
     uploadItems.sort(sortUploadItems);
+    if (window.GAOSHU_CLOUD && typeof window.GAOSHU_CLOUD.submitUploadAuto === 'function') {
+      window.GAOSHU_CLOUD.submitUploadAuto('new', item);
+    }
     uploadFormActive = false;
     const target = '#/upload/' + encodeURIComponent(item.id);
     if (location.hash === target) render(); else location.hash = target;
