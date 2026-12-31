@@ -29,18 +29,28 @@ function publicSubmissionImages(list) {
   list.forEach(function (im) {
     if (!im || typeof im !== 'object') return;
     const url = typeof im.dataUrl === 'string' ? im.dataUrl : '';
-    if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(url) || url.length > 4 * 1024 * 1024) return;
+    const isData = /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(url) && url.length <= 4 * 1024 * 1024;
+    const isRemote = /^https?:\/\//i.test(url);
+    if (!isData && !isRemote) return;
     out.push({ dataUrl: url, name: String(im.name || '投稿图片').slice(0, 80), width: Number(im.width) || 0, height: Number(im.height) || 0 });
   });
-  return out.slice(0, 4);
+  return out.slice(0, 6);
+}
+function publicSubmissionTextBlock(text) {
+  const s = String(text == null ? '' : text).trim().slice(0, 20000);
+  return s ? s.split(/\n{2,}/).map(function (p) { return '<p>' + publicSubmissionEscape(p).replace(/\n/g, '<br>') + '</p>'; }).join('') : '';
 }
 function publicSubmissionToQuestion(raw, idx) {
   if (!raw || typeof raw !== 'object') return null;
   const title = String(raw.title == null ? '' : raw.title).trim().slice(0, 100);
   const thought = String(raw.thought == null ? '' : raw.thought).slice(0, 20000);
+  const content = String(raw.content == null ? '' : raw.content).slice(0, 20000);
+  const answer = String(raw.answer == null ? '' : raw.answer).slice(0, 20000);
+  const analysis = String(raw.analysis == null ? '' : raw.analysis).slice(0, 20000);
+  const wrongNote = String(raw.wrongNote == null ? '' : raw.wrongNote).slice(0, 20000);
   const qImgs = publicSubmissionImages(raw.questionImages);
   const aImgs = publicSubmissionImages(raw.answerImages);
-  if (!title && !thought.trim() && !qImgs.length && !aImgs.length) return null;
+  if (!title && !thought.trim() && !content.trim() && !answer.trim() && !analysis.trim() && !qImgs.length && !aImgs.length) return null;
   const chapterNames = (DATA.stats.chapters || []).map(function (c) { return c.name; });
   const chapter = chapterNames.indexOf(raw.chapter) >= 0 ? raw.chapter : '书上没有的知识点';
   const kpId = (typeof raw.kpId === 'string' && raw.kpId) ? raw.kpId : '';
@@ -53,17 +63,22 @@ function publicSubmissionToQuestion(raw, idx) {
   let id = 'pub_' + idBase;
   let n = 1;
   while (qById[id]) { n += 1; id = 'pub_' + idBase + '_' + n; }
+  const qText = publicSubmissionTextBlock(content) || (qImgs.length ? '' : publicSubmissionTextBlock(thought || title));
   const qHtml = '<div class="public-sub-question">' +
     qImgs.map(function (im, i) { return '<figure class="public-sub-figure"><img src="' + publicSubmissionEscape(im.dataUrl) + '" alt="投稿题目图片 ' + (i + 1) + '" loading="lazy"></figure>'; }).join('') +
-    (qImgs.length ? '' : '<p>' + publicSubmissionEscape(thought || title) + '</p>') +
+    (qText || (qImgs.length ? '' : '<p>' + publicSubmissionEscape(thought || title) + '</p>')) +
     '</div>';
+  const aText = publicSubmissionTextBlock(answer);
   const aHtml = aImgs.map(function (im, i) { return '<figure class="public-sub-figure"><img src="' + publicSubmissionEscape(im.dataUrl) + '" alt="投稿答案图片 ' + (i + 1) + '" loading="lazy"></figure>'; }).join('') +
-    (aImgs.length ? '' : '<p class="public-sub-empty">投稿未附答案图片，欢迎在“我的笔记”补充自己的解法。</p>');
+    (aText || (!aImgs.length ? '<p class="public-sub-empty">投稿未附答案图片，欢迎在“我的笔记”补充自己的解法。</p>' : ''));
+  const expText = publicSubmissionTextBlock(analysis) + publicSubmissionTextBlock(wrongNote ? '错因/备注：' + wrongNote : '');
+  const expHtml = (expText || '') +
+    '<p class="public-sub-note">本题来自同学投稿，答案与思路仅供参考；如有错误欢迎在 Issue 或笔记中反馈。</p>';
   return {
     id: id, title: title || '未命名投稿', chapter: chapter, type: '投稿题',
     difficulty: '公共投稿', difficulty_level: 5, score: 0, tags: tags, kps: kpId ? [kpId] : [],
     question_html: qHtml, answer_html: aHtml,
-    explanation_html: '<p class="public-sub-note">本题来自同学投稿，答案与思路仅供参考；如有错误欢迎在 Issue 或笔记中反馈。</p>',
+    explanation_html: expHtml,
     think_html: thought.trim() ? publicSubmissionEscape(thought).replace(/\n/g, '<br>') : '',
     rule: '', correct: '',
     isPublicSubmission: true, publicSubmissionId: raw.id || '', publicContributor: String(raw.contributor || '').slice(0, 40)
