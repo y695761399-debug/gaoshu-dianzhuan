@@ -1014,7 +1014,7 @@ function renderQuestionDetail(id) {
       '<div class="tri-row"><span class="tri-label">前置知识</span><div class="tri-links">' + preHtml + '</div></div>' +
     '</section>' +
     practiceNavHtml +
-    '<div class="q-list">' + questionCard(q, { focus: true, open: true, hint: true, detail: true }) + '</div>' +
+    '<div class="q-list">' + questionCard(q, { focus: true, hint: true, detail: true }) + '</div>' +
     '</div>';
   bindAnswerDetails(app);
   window.scrollTo(0, 0);
