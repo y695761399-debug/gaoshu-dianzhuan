@@ -993,6 +993,46 @@
     update();
   }
 
+  /* ---------- 题目详情手机端：把信息/操作收进折叠块，让题干先露出来 ---------- */
+  function applyDetailInfoLayout() {
+    const detail = document.querySelector('.detail');
+    if (!detail) return;
+    const card = detail.querySelector('.q-card');
+    if (!card) return;
+    const info = detail.querySelector('.q-info-details');
+    const isMobile = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
+    if (!isMobile) {
+      if (!info) return;
+      const tri = info.querySelector('.tri-nav');
+      const tools = info.querySelector('.q-head-tools');
+      const meta = info.querySelector('.study-meta-strip');
+      const anchor = detail.querySelector('.practice-nav') || detail.querySelector('.q-list');
+      if (tri && anchor && anchor.parentNode === detail) detail.insertBefore(tri, anchor);
+      if (tools) { const head = card.querySelector('.q-head'); if (head) head.appendChild(tools); }
+      if (meta) { const body = card.querySelector('.q-body'); if (body) body.insertAdjacentElement('beforebegin', meta); }
+      info.remove();
+      return;
+    }
+    if (info) return;
+    const box = document.createElement('details');
+    box.className = 'q-info-details';
+    box.innerHTML = '<summary><span class="q-info-title">题目信息与操作</span>' +
+      '<span class="q-info-hint">章节 · 标签 · 来源 · 提示 · 报错</span>' +
+      '<span class="q-info-arrow">▾</span></summary><div class="q-info-body"></div>';
+    const body = box.querySelector('.q-info-body');
+    [detail.querySelector('.tri-nav'), card.querySelector('.q-head-tools'), card.querySelector('.study-meta-strip')].forEach(function (n) {
+      if (n) body.appendChild(n);
+    });
+    const qlist = detail.querySelector('.q-list');
+    if (qlist) detail.insertBefore(box, qlist); else detail.appendChild(box);
+  }
+  if (window.matchMedia) {
+    const detailMq = window.matchMedia('(max-width: 700px)');
+    const onMq = function () { applyDetailInfoLayout(); };
+    if (detailMq.addEventListener) detailMq.addEventListener('change', onMq);
+    else if (detailMq.addListener) detailMq.addListener(onMq);
+  }
+
   /* ---------- 页面增强入口 ---------- */
   function enhanceStudyV2(route) {
     if (window.__GAOSHU_STUDY_V2_PRINTING__) return;
@@ -1044,6 +1084,7 @@
       }
       refreshSimilarButtons();
       initLayerBar();
+      applyDetailInfoLayout();
     }
     updateMobileActions(r);
     // 笔记详情页：我要提问
